@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小红书爆款分析 & 创作工作台</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC",sans-serif;background:#0a0a0a;color:#e0e0e0;line-height:1.6}
+
+/* Header */
+.header{background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460);padding:32px 20px 24px;text-align:center;border-bottom:1px solid #1e3a5f}
+.header h1{font-size:28px;font-weight:800;background:linear-gradient(90deg,#ff6b6b,#ffa94d,#ffd93d);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px}
+.header p{color:#8899aa;font-size:13px}
+.header-actions{display:flex;justify-content:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.btn-login{padding:8px 20px;border-radius:8px;border:none;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;background:#2a3a5a;color:#7dace8}
+.btn-login:hover{background:#3a4a6a}
+.btn-login.logged{background:#2a5a2a;color:#7dd56c}
+.btn-login.logged:hover{background:#3a6a3a}
+.stats{display:flex;justify-content:center;gap:20px;margin-top:14px;flex-wrap:wrap}
+.stat{text-align:center}
+.stat-n{font-size:20px;font-weight:700;color:#ffd93d}
+.stat-l{font-size:11px;color:#667}
+
+/* Main layout: left-right */
+.wrap{max-width:1200px;margin:0 auto;padding:20px 16px 48px}
+
+.main-layout{display:flex;gap:20px;align-items:flex-start}
+.left-panel{flex:0 0 600px;min-width:0;max-width:100%}
+.right-panel{flex:1;min-width:0;max-width:100%;display:flex;flex-direction:column}
+
+@media(max-width:860px){
+  .main-layout{flex-direction:column}
+  .left-panel{flex:none;width:100%}
+}
+
+/* Step card */
+.step{background:#111;border-radius:14px;padding:16px 18px;margin-bottom:12px;border:1px solid #1a1a1a;transition:border-color .3s}
+.step.active{border-color:#ffa94d}
+.step-h{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.step-num{width:26px;height:26px;border-radius:50%;background:#ffa94d;color:#111;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+.step-h h3{font-size:15px;font-weight:600;color:#eee}
+.step-h .hint{font-size:11px;color:#666;font-weight:400;margin-left:auto}
+
+/* Tags */
+.tag-area{display:flex;flex-wrap:wrap;gap:6px;padding:12px;background:#0f0f0f;border-radius:10px;border:1px solid #1a1a1a;margin-bottom:10px;max-height:240px;overflow-y:auto}
+.tag{padding:5px 12px;border-radius:20px;cursor:pointer;font-size:12px;font-weight:500;transition:all .15s;user-select:none;border:1.5px solid transparent;opacity:.55}
+.tag:hover{opacity:1;transform:scale(1.05)}
+.tag.sel{opacity:1;border-color:#ffa94d;box-shadow:0 0 10px rgba(255,169,77,.15)}
+.tag-t{margin-right:3px}
+.tag-c{font-size:10px;opacity:.55}
+
+/* Selected tags */
+.sel-area{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;min-height:30px;padding:4px 0}
+.sel-tag{padding:4px 10px;border-radius:16px;font-size:12px;font-weight:500;display:flex;align-items:center;gap:6px;background:#2a2a3e;color:#ccc;border:1px solid #3a3a4e}
+.sel-tag .del{cursor:pointer;opacity:.5;font-size:10px}
+.sel-tag .del:hover{opacity:1}
+
+/* Input row */
+.in-row{display:flex;gap:8px}
+.in-row input{flex:1;padding:9px 12px;border-radius:8px;border:1px solid #2a2a2a;background:#151515;color:#eee;font-size:13px;outline:none;transition:border-color .2s}
+.in-row input:focus{border-color:#ffa94d;background:#1a1a1a}
+.in-row input::placeholder{color:#555}
+.btn-sm{padding:9px 16px;border-radius:8px;border:1px solid #2a2a2a;background:#1a1a1a;color:#888;font-size:13px;cursor:pointer;transition:all .15s}
+.btn-sm:hover{background:#2a2a3e;color:#ddd}
+
+/* Template grid */
+.tpl-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+@media(max-width:600px){.tpl-grid{grid-template-columns:1fr}}
+.tpl{background:#151515;border:1.5px solid #252525;border-radius:10px;padding:12px 14px;cursor:pointer;transition:all .15s}
+.tpl:hover{background:#1d1d1d;border-color:#3a3a4a}
+.tpl.sel{border-color:#ffa94d;background:#1d1d1d;box-shadow:0 0 8px rgba(255,169,77,.12)}
+.tpl-n{color:#ffa94d;font-weight:600;font-size:12px}
+.tpl-e{color:#777;font-size:11px;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Action bar */
+.action-bar{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap}
+.btn-gen{flex:1;padding:13px 20px;background:linear-gradient(135deg,#ff6b6b,#ee5a24);color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;transition:all .2s;min-width:140px}
+.btn-gen:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(238,90,36,.3)}
+.btn-gen:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn-sec{padding:13px 20px;background:#2a2a3e;color:#ccc;border:none;border-radius:10px;font-size:13px;font-weight:500;cursor:pointer;transition:all .15s}
+.btn-sec:hover{background:#3a3a5e}
+
+/* Output */
+.out-wrap{background:#111;border-radius:14px;padding:20px 24px;border:1px solid #1a1a1a;margin-top:4px;position:relative;flex:1;display:flex;flex-direction:column;min-height:400px}
+.out-wrap>.ph{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column}
+#output[style*="display:block"]{flex:1;display:flex!important;flex-direction:column}
+#output #bodyDisplay{flex:1}
+.out-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.out-h h3{font-size:15px;font-weight:600;color:#eee}
+.out-acts{display:flex;gap:6px}
+.btn-ic{width:30px;height:30px;border:1px solid #2a2a2a;border-radius:7px;background:#151515;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;transition:all .15s;color:#888}
+.btn-ic:hover{background:#2a2a3e;color:#fff}
+.out-box{background:#0f0f0f;border-radius:10px;padding:20px;min-height:240px;font-size:14px;line-height:1.8;color:#ccc;white-space:pre-wrap;word-break:break-word;border:1px solid #1a1a1a;position:relative;transition:border-color .3s}
+.out-box.stream{border-color:#ffa94d}
+.ph{color:#555;font-size:13px;text-align:center;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:80%}
+.ph .big{font-size:28px;display:block;margin-bottom:6px}
+.cur{display:inline-block;width:2px;height:16px;background:#ffa94d;margin-left:2px;vertical-align:middle;animation:blink .8s ease infinite}
+
+/* History */
+.hx-sec{margin-top:16px}
+.hx-t{font-size:12px;font-weight:500;color:#555;margin-bottom:8px}
+.hx-list{display:flex;flex-direction:column;gap:4px}
+.hx-item{background:#0f0f0f;border:1px solid #1a1a1a;border-radius:8px;padding:8px 12px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:10px}
+.hx-item:hover{border-color:#2a2a3e}
+.hx-dot{width:6px;height:6px;border-radius:50%;background:#ffa94d;flex-shrink:0}
+.hx-body{flex:1;min-width:0}
+.hx-title{font-size:12px;font-weight:500;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hx-time{font-size:10px;color:#555;margin-top:1px}
+
+/* Toast */
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(100px);background:#1a1a2e;color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;z-index:999;border:1px solid #1e3a5f;transition:transform .3s ease}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.ft{text-align:center;padding:24px;color:#333;font-size:11px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>小红书爆款内容创作工作台</h1>
+  <p>选择关键词 → 选模板 → 一键生成 12 段式爆款内容</p>
+  <div class="header-actions">
+    <button class="btn-login" id="loginBtn" onclick="handleLogin()">🔑 登录小红书</button>
+    <button class="btn-login" id="loginStatus" style="background:#1a1a1a;color:#666;cursor:default;font-weight:400">检查中...</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="stat-n">100</div><div class="stat-l">分析笔记</div></div>
+    <div class="stat"><div class="stat-n">30</div><div class="stat-l">关键词</div></div>
+    <div class="stat"><div class="stat-n">10</div><div class="stat-l">分类</div></div>
+    <div class="stat"><div class="stat-n">12</div><div class="stat-l">输出项</div></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="main-layout">
+    <div class="left-panel">
+
+      <!-- Step 1 -->
+  <div class="step" id="step1">
+    <div class="step-h">
+      <div class="step-num">1</div>
+      <h3>选择关键词</h3>
+      <span class="hint">点击标签多选，或手动输入</span>
+    </div>
+    <div class="sel-area" id="selTags"><span style="color:#555;font-size:12px;">还未选择关键词</span></div>
+    <div class="tag-area" id="chipCloud"></div>
+    <div class="in-row">
+      <input type="text" id="customInput" placeholder="输入自定义关键词">
+      <button class="btn-sm" id="addBtn">添加</button>
+    </div>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="step" id="step2">
+    <div class="step-h">
+      <div class="step-num">2</div>
+      <h3>选择标题公式</h3>
+      <span class="hint">选一个标题方向</span>
+    </div>
+    <div class="tpl-grid" id="titleList"></div>
+  </div>
+
+  <!-- Step 3 -->
+  <div class="step" id="step3">
+    <div class="step-h">
+      <div class="step-num">3</div>
+      <h3>选择内容结构</h3>
+      <span class="hint">选一个行文框架</span>
+    </div>
+    <div class="tpl-grid" id="structList"></div>
+  </div>
+
+  <!-- History -->
+  <div class="hx-sec" id="historySection" style="display:none;margin-top:4px">
+    <div class="hx-t">🕐 历史记录</div>
+    <div class="hx-list" id="historyList"></div>
+  </div>
+
+    </div>  <!-- /left-panel -->
+    <div class="right-panel">
+
+  <!-- Step 4: Generate -->
+  <div class="step" id="step4" style="border-color:#ffa94d;">
+    <div class="step-h">
+      <div class="step-num" style="background:#ff6b6b;">4</div>
+      <h3>生成内容</h3>
+      <span class="hint">AI 将在几秒内完成</span>
+    </div>
+    <div class="action-bar">
+      <button class="btn-sec" id="genShortBtn">📄 短文</button>
+      <button class="btn-sec" id="genLongBtn">📑 长文</button>
+      <button class="btn-gen" id="genBtn">✨ 开始生成</button>
+    </div>
+  </div>
+
+  <!-- Output -->
+  <div class="out-wrap">
+    <div class="out-h">
+      <h3>📱 生成结果</h3>
+      <div class="out-acts">
+        <button class="btn-ic" id="publishBtn" title="发布到小红书" onclick="publishToXHS()">🚀</button>
+        <button class="btn-ic" title="复制" onclick="copyContent()">📋</button>
+        <button class="btn-ic" title="清空" onclick="clearOutput()">🗑️</button>
+      </div>
+    </div>
+
+    <!-- Three-section output -->
+    <div id="output" style="display:none">
+      <!-- Cover Image -->
+      <div id="coverArea" style="width:100%;height:200px;border-radius:10px;background:linear-gradient(135deg,#ff6b6b,#ee5a24);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:rgba(255,255,255,.9);text-shadow:0 2px 8px rgba(0,0,0,.3);margin-bottom:12px;overflow:hidden;position:relative">
+        <div id="coverText" style="text-align:center;padding:20px">🔥 生成封面中...</div>
+      </div>
+
+      <!-- Title -->
+      <div style="margin-bottom:12px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+          <span style="font-size:13px;font-weight:600;color:#eee">标题</span>
+          <button id="changeTitleBtn" style="padding:2px 10px;border-radius:6px;border:1px solid #3a3a4a;background:#1a1a1a;color:#888;font-size:11px;cursor:pointer">更换</button>
+        </div>
+        <div id="titleDisplay" style="padding:10px 14px;background:#151515;border-radius:8px;border:1px solid #252525;font-size:15px;font-weight:600;color:#ffd93d;min-height:20px"></div>
+        <div id="titleList" style="display:none;margin-top:6px;background:#0f0f0f;border-radius:8px;border:1px solid #1a1a1a;padding:6px;max-height:120px;overflow-y:auto"></div>
+      </div>
+
+      <!-- Content -->
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+          <span style="font-size:13px;font-weight:600;color:#eee">正文</span>
+        </div>
+        <div id="bodyDisplay" style="padding:10px 14px;background:#0f0f0f;border-radius:8px;border:1px solid #1a1a1a;font-size:13px;line-height:1.7;color:#ccc;white-space:pre-wrap;word-break:break-word;min-height:60px;max-height:400px;overflow-y:auto"></div>
+      </div>
+    </div>
+
+    <div class="ph" id="placeholder" style="display:block">
+      <span class="big">🔥</span>
+      完成前三步设置<br>点「开始生成」即可
+    </div>
+
+    <!-- 发布步骤指示器 -->
+    <div id="pubSteps" style="display:flex;gap:4px;margin-top:12px;flex-wrap:wrap;display:none">
+      <div class="pub-step" data-step="1" style="padding:4px 10px;border-radius:12px;font-size:11px;background:#1a1a1a;color:#555">① 进入页面</div>
+      <div class="pub-step" data-step="2" style="padding:4px 10px;border-radius:12px;font-size:11px;background:#1a1a1a;color:#555">② 展开菜单</div>
+      <div class="pub-step" data-step="3" style="padding:4px 10px;border-radius:12px;font-size:11px;background:#1a1a1a;color:#555">③ 选择图文</div>
+      <div class="pub-step" data-step="4" style="padding:4px 10px;border-radius:12px;font-size:11px;background:#1a1a1a;color:#555">④ 上传封面</div>
+      <div class="pub-step" data-step="5" style="padding:4px 10px;border-radius:12px;font-size:11px;background:#1a1a1a;color:#555">⑤ 等待编辑器</div>
+      <div class="pub-step" data-step="6" style="padding:4px 10px;border-radius:12px;font-size:11px;background:#1a1a1a;color:#555">⑥ 填写内容</div>
+      <div class="pub-step" data-step="7" style="padding:4px 10px;border-radius:12px;font-size:11px;background:#1a1a1a;color:#555">⑦ 点击发布</div>
+      <div class="pub-step" data-step="8" style="padding:4px 10px;border-radius:12px;font-size:11px;background:#1a1a1a;color:#555">⑧ 获取链接</div>
+    </div>
+    <style>
+      .pub-step.done { background:#1a3a1a !important; color:#7dd56c !important; }
+      .pub-step.current { background:#2a4a5a !important; color:#66b0ff !important; border:1px solid #66b0ff; }
+    </style>
+
+    <!-- Log Panel -->
+    <div style="margin-top:12px;background:#0a0a0a;border-radius:8px;border:1px solid #1a1a1a;padding:12px;max-height:180px;overflow-y:auto;font-size:12px;font-family:monospace;color:#888;line-height:1.6;display:none" id="logPanel">
+      <div id="logContent"></div>
+    </div>
+  </div>  <!-- /out-wrap -->
+
+    </div>  <!-- /right-panel -->
+  </div>  <!-- /main-layout -->
+</div>  <!-- /wrap -->
+
+<div class="ft">xhs-content-generator · DeepSeek</div>
+<div class="toast" id="toast"></div>
+
+<script>
+var KWS=[
+  {t:"存钱",c:"财经",cl:"#2d5a27;#7dd56c"},{t:"基金",c:"财经",cl:"#2d5a27;#7dd56c"},{t:"副业",c:"财经",cl:"#2d5a27;#7dd56c"},{t:"可转债",c:"财经",cl:"#2d5a27;#7dd56c"},{t:"保险",c:"财经",cl:"#2d5a27;#7dd56c"},
+  {t:"精华液",c:"美妆",cl:"#5a2745;#e87db5"},{t:"早C晚A",c:"美妆",cl:"#5a2745;#e87db5"},{t:"控油",c:"美妆",cl:"#5a2745;#e87db5"},{t:"敏感肌",c:"美妆",cl:"#5a2745;#e87db5"},{t:"抗老",c:"美妆",cl:"#5a2745;#e87db5"},
+  {t:"职业规划",c:"职场",cl:"#2d3a5a;#7dace8"},{t:"跳槽",c:"职场",cl:"#2d3a5a;#7dace8"},{t:"简历",c:"职场",cl:"#2d3a5a;#7dace8"},
+  {t:"装修",c:"家居",cl:"#5a4a27;#e8c07d"},{t:"收纳",c:"家居",cl:"#5a4a27;#e8c07d"},{t:"智能家居",c:"家居",cl:"#5a4a27;#e8c07d"},
+  {t:"减脂餐",c:"美食",cl:"#5a2d27;#e87d7d"},{t:"空气炸锅",c:"美食",cl:"#5a2d27;#e87d7d"},{t:"便当",c:"美食",cl:"#5a2d27;#e87d7d"},
+  {t:"极简生活",c:"生活",cl:"#2d4a5a;#7dd5e8"},{t:"自律",c:"生活",cl:"#2d4a5a;#7dd5e8"},
+  {t:"效率工具",c:"数码",cl:"#1a3a4a;#5dd5ff"},{t:"游戏本",c:"数码",cl:"#1a3a4a;#5dd5ff"},
+  {t:"费曼学习法",c:"学习",cl:"#2a3a2d;#8dd58d"},{t:"考研英语",c:"学习",cl:"#2a3a2d;#8dd58d"},{t:"Python",c:"学习",cl:"#2a3a2d;#8dd58d"},
+  {t:"胶囊衣橱",c:"穿搭",cl:"#4a2a4a;#d58dd5"},{t:"梨形身材",c:"穿搭",cl:"#4a2a4a;#d58dd5"},
+  {t:"马甲线",c:"健身",cl:"#3a4a2a;#add58d"},{t:"跑步",c:"健身",cl:"#3a4a2a;#add58d"}
+];
+var TTS=[{t:"数字+时间/身份+结果",e:"30岁存款100w，我做对了这5件事"},{t:"年份+最值得+数量+方向",e:"2025最值得入手的5款精华液"},{t:"人群/身份+痛点+方案",e:"打工人周末自救指南"},{t:"对比型：低成本+高效果",e:"花了30w装出了50w的效果"},{t:"指南/教程型：从A到B",e:"零基础学Python｜30天入门路线图"},{t:"数字+时间+行动",e:"10分钟搞定营养早餐"}];
+var STS=[{n:"教程攻略型",s:"痛点引入 → 步骤拆解 → 效果展示 → 互动引导"},{n:"经验分享型",s:"身份介绍 → 具体经历 → 数据/结果 → 建议 → 互动"},{n:"测评对比型",s:"需求说明 → 多品分析 → 对比总结 → 推荐排序"},{n:"清单合集型",s:"总述价值 → 逐项介绍 → 总结亮点 → 收藏引导"}];
+
+// Render
+var c=document.getElementById('chipCloud');
+c.innerHTML=KWS.map(function(k){var x=k.cl.split(';');return '<div class="tag" data-t="'+k.t+'" style="background:'+x[0]+';color:'+x[1]+'"><span class="tag-t">'+k.t+'</span> <span class="tag-c">'+k.c+'</span></div>';}).join('');
+document.getElementById('titleList').innerHTML=TTS.map(function(t,i){return '<div class="tpl" id="tt-'+i+'"><div class="tpl-n">'+t.t+'</div><div class="tpl-e">例：'+t.e+'</div></div>';}).join('');
+document.getElementById('structList').innerHTML=STS.map(function(s,i){return '<div class="tpl" id="ss-'+i+'"><div class="tpl-n">'+s.n+'</div><div class="tpl-e">'+s.s+'</div></div>';}).join('');
+
+// State
+var sk=[],st=-1,ss=-1,ctype='long',hx=JSON.parse(localStorage.getItem('xhs_hx')||'[]'),ig=false;
+
+// Chips
+document.querySelectorAll('.tag').forEach(function(e){e.onclick=function(){e.classList.toggle('sel');var t=e.getAttribute('data-t');var i=sk.indexOf(t);if(i>=0)sk.splice(i,1);else sk.push(t);upd();document.getElementById('step1').classList.add('active');};});
+
+function addC(){var v=document.getElementById('customInput').value.trim();if(!v||sk.indexOf(v)>=0)return;sk.push(v);upd();document.getElementById('customInput').value='';}
+document.getElementById('addBtn').onclick=addC;document.getElementById('customInput').onkeydown=function(e){if(e.key==='Enter')addC();};
+
+function rmKw(t){sk=sk.filter(function(x){return x!==t;});document.querySelectorAll('.tag').forEach(function(e){if(e.getAttribute('data-t')===t)e.classList.remove('sel');});upd();}
+function upd(){var el=document.getElementById('selTags');if(!sk.length){el.innerHTML='<span style="color:#555;font-size:12px;">还未选择关键词</span>';return;}el.innerHTML=sk.map(function(k){return '<span class="sel-tag">'+k+' <span class="del" onclick="rmKw(\''+k+'\')">✕</span></span>';}).join('');}
+
+// Templates
+document.querySelectorAll('[id^="tt-"]').forEach(function(e){e.onclick=function(){document.querySelectorAll('[id^="tt-"]').forEach(function(x){x.classList.remove('sel');});e.classList.add('sel');st=parseInt(e.id.split('-')[1]);document.getElementById('step2').classList.add('active');};});
+document.querySelectorAll('[id^="ss-"]').forEach(function(e){e.onclick=function(){document.querySelectorAll('[id^="ss-"]').forEach(function(x){x.classList.remove('sel');});e.classList.add('sel');ss=parseInt(e.id.split('-')[1]);document.getElementById('step3').classList.add('active');};});
+
+// Generate
+document.getElementById('genShortBtn').onclick=function(){ctype='short';gen();};
+document.getElementById('genLongBtn').onclick=function(){ctype='long';gen();};
+document.getElementById('genBtn').onclick=gen;
+
+var allTitles=[],selectedTitleIdx=0,allBodyText='';
+
+function parseSections(text) {
+  var titles=[],body='';
+  var lines=text.split('\n');
+  var section='';
+  for(var i=0;i<lines.length;i++){
+    var l=lines[i];
+    if(l.startsWith('# 爆款标题')||l.startsWith('# 推荐标题')||l.startsWith('# 封面文案'))section='head';
+    else if(l.startsWith('# 正文内容'))section='body';
+    else if(l.startsWith('# SEO')||l.startsWith('# 推荐标签')||l.startsWith('# 评论区')||l.startsWith('# 收藏')||l.startsWith('# 转化')||l.startsWith('# 爆点')||l.startsWith('# AI'))section='tail';
+    else if(section==='head'){
+      var m=l.match(/^\d+[\.\s]+(.+)/);
+      if(m&&m[1].trim())titles.push(m[1].trim());
+    }else if(section==='body'){
+      if(l.trim())body+=l+'\n';
+    }
+  }
+  return {titles:titles,body:body.trim()};
+}
+
+function coverGradient(kw){
+  var gradients=[
+    'linear-gradient(135deg,#ff6b6b,#ee5a24)',
+    'linear-gradient(135deg,#667eea,#764ba2)',
+    'linear-gradient(135deg,#f093fb,#f5576c)',
+    'linear-gradient(135deg,#4facfe,#00f2fe)',
+    'linear-gradient(135deg,#43e97b,#38f9d7)',
+    'linear-gradient(135deg,#fa709a,#fee140)',
+    'linear-gradient(135deg,#a18cd1,#fbc2eb)',
+    'linear-gradient(135deg,#fccb90,#d57eeb)',
+  ];
+  var idx=0;
+  for(var i=0;i<kw.length;i++)idx=(idx+kw.charCodeAt(i)*7)%gradients.length;
+  return gradients[idx];
+}
+
+function renderOutput(ft){
+  var parsed=parseSections(ft);
+  allTitles=parsed.titles.length?parsed.titles:[(ft.split('\n')[0]||'小红书笔记').replace(/#/g,'').trim()];
+  allBodyText=parsed.body||ft;
+  selectedTitleIdx=0;
+  showOutput();
+}
+
+function showOutput(){
+  var o=document.getElementById('output'),p=document.getElementById('placeholder');
+  p.style.display='none';o.style.display='block';
+  
+  // Cover
+  var kw=sk.join('·');
+  var coverEl=document.getElementById('coverArea');
+  coverEl.style.background=coverGradient(kw);
+  document.getElementById('coverText').textContent='📷 '+kw;
+  
+  // Title
+  document.getElementById('titleDisplay').textContent=allTitles[selectedTitleIdx]||allTitles[0];
+  
+  // Body
+  document.getElementById('bodyDisplay').textContent=allBodyText;
+}
+
+// Title change button — 随机切换
+document.getElementById('changeTitleBtn').onclick=function(){
+  if(allTitles.length<2)return;
+  var next=(selectedTitleIdx+1)%allTitles.length;
+  selectTitle(next);
+};
+
+function selectTitle(i){
+  selectedTitleIdx=i;
+  document.getElementById('titleDisplay').textContent=allTitles[i];
+  document.getElementById('titleList').style.display='none';
+}
+
+async function gen(){
+  if(ig)return;
+  var kw=sk.join('，');
+  if(!kw){showToast('请先选择关键词');document.getElementById('step1').classList.add('active');return;}
+  ig=true;
+  var btn=document.getElementById('genBtn');btn.disabled=true;btn.textContent='⏳ 生成中...';
+  var p=document.getElementById('placeholder');
+  p.style.display='block';p.innerHTML='<span class="cur"></span><br>⏳ AI 正在创作...';
+  var ft='';
+  try{
+    var r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({keywords:kw,titleTemplate:st>=0?TTS[st].t:'',structTemplate:ss>=0?STS[ss].s:'',contentType:ctype})});
+    var rd=r.body.getReader(),dc=new TextDecoder();
+    while(true){
+      var{done,value}=await rd.read();if(done)break;
+      var ch=dc.decode(value),ls=ch.split('\n');
+      for(var li=0;li<ls.length;li++){
+        var l=ls[li];if(!l.startsWith('data: '))continue;
+        var d=l.slice(6);if(d==='[DONE]')continue;
+        try{var j=JSON.parse(d);if(j.error){p.innerHTML='<span style="color:#ff6b6b">❌ '+j.error+'</span>';break;}if(j.text){ft+=j.text;p.innerHTML='⏳ 生成中...<br><span style="color:#555;font-size:11px">已接收 '+ft.length+' 字符</span>';}}catch(e){}
+      }
+    }
+    renderOutput(ft);
+    if(ft.trim()){var fl=allTitles[0]||kw;hx.unshift({title:fl,content:ft,time:new Date().toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})});if(hx.length>10)hx.pop();localStorage.setItem('xhs_hx',JSON.stringify(hx));renderHx();}
+  }catch(e){p.innerHTML='<span style="color:#ff6b6b">❌ 请求失败</span>';}
+  ig=false;btn.disabled=false;btn.textContent='✨ 开始生成';
+}
+
+function copyContent(){
+  var title=document.getElementById('titleDisplay').textContent;
+  var body=document.getElementById('bodyDisplay').textContent;
+  if(!title&&!body){showToast('还没有内容可复制');return;}
+  var text='标题：'+title+'\n\n'+body;
+  navigator.clipboard.writeText(text).then(function(){showToast('✅ 已复制');});
+}
+
+function clearOutput(){
+  document.getElementById('output').style.display='none';
+  document.getElementById('placeholder').style.display='block';
+  document.getElementById('titleList').style.display='none';
+  allTitles=[];allBodyText='';selectedTitleIdx=0;
+}
+function showToast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2500);}
+
+// ── 日志 ──
+var publishSteps = [];
+
+function addLog(msg) {
+  var panel = document.getElementById('logPanel');
+  var content = document.getElementById('logContent');
+  panel.style.display = 'block';
+  var time = new Date().toLocaleTimeString();
+  
+  // 检测步骤标记，更新步骤指示器
+  var stepIndicators = {
+    '正在进入': { step: 1, label: '进入发布页' },
+    '正在点击「发布笔记」': { step: 2, label: '展开菜单' },
+    '正在选择「上传图文」': { step: 3, label: '选择图文' },
+    '上传封面图': { step: 4, label: '上传封面' },
+    '等待编辑器': { step: 5, label: '等待编辑器' },
+    '正在填写标题': { step: 6, label: '填写内容' },
+    '正在查找「发布」': { step: 7, label: '点击发布' },
+    '发布成功！': { step: 8, label: '✅ 完成' },
+    '正在上传': { step: 4, label: '上传封面' },
+    '图片已选择': { step: 4, label: '已上传' },
+    '正在获取笔记': { step: 8, label: '获取链接' },
+  };
+  for (var key in stepIndicators) {
+    if (msg.includes(key)) {
+      var s = stepIndicators[key];
+      if (!publishSteps.includes(s.step)) publishSteps.push(s.step);
+      document.querySelectorAll('.pub-step').forEach(function(el) {
+        var n = parseInt(el.dataset.step);
+        if (n <= s.step) el.classList.add('done');
+        if (n === s.step) el.classList.add('current');
+      });
+      break;
+    }
+  }
+
+  // 错误检测
+  if (msg.includes('❌') || msg.includes('⚠️')) {
+    content.innerHTML += '<div style="color:#ff6b6b;padding:2px 0">[' + time + '] ' + msg + '</div>';
+  } else if (msg.includes('✅')) {
+    content.innerHTML += '<div style="color:#7dd56c;padding:2px 0">[' + time + '] ' + msg + '</div>';
+  } else if (msg.includes('📋')) {
+    content.innerHTML += '<div style="color:#66b0ff;padding:2px 0;font-size:12px">[' + time + '] ' + msg + '</div>';
+  } else {
+    content.innerHTML += '<div style="padding:2px 0">[' + time + '] ' + msg + '</div>';
+  }
+  panel.scrollTop = panel.scrollHeight;
+}
+function clearLog() {
+  document.getElementById('logContent').innerHTML = '';
+  document.getElementById('logPanel').style.display = 'none';
+  document.getElementById('pubSteps').style.display = 'none';
+  document.querySelectorAll('.pub-step').forEach(function(el){el.classList.remove('done','current');});
+  publishSteps = [];
+}
+
+// ── 登录 ──
+async function handleLogin() {
+  var btn = document.getElementById('loginBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ 登录中...';
+  clearLog();
+  addLog('═══════════════════════════════════════');
+  addLog('  正在启动登录流程...');
+  addLog('═══════════════════════════════════════');
+
+  try {
+    var res = await fetch('/api/publish/login');
+    var reader = res.body.getReader();
+    var decoder = new TextDecoder();
+
+    while (true) {
+      var { done, value } = await reader.read();
+      if (done) break;
+      var chunk = decoder.decode(value);
+      var lines = chunk.split('\n');
+      for (var li = 0; li < lines.length; li++) {
+        var line = lines[li];
+        if (!line.startsWith('data: ')) continue;
+        var data = line.slice(6);
+        try {
+          var json = JSON.parse(data);
+          if (json.log) addLog(json.log);
+          if (json.done !== undefined) {
+            if (json.success) {
+              addLog('✅ 登录成功，状态已保存');
+              btn.textContent = '✅ 已登录';
+              btn.classList.add('logged');
+              document.getElementById('loginStatus').textContent = '已登录';
+              document.getElementById('loginStatus').style.cssText = 'background:#2a5a2a;color:#7dd56c;cursor:default;font-weight:400';
+            } else {
+              addLog('❌ 登录失败，请重试');
+              btn.textContent = '🔑 重新登录';
+            }
+          }
+          if (json.error) addLog('❌ 错误：' + json.error);
+        } catch (e) {}
+      }
+    }
+  } catch (e) {
+    addLog('❌ 请求失败：' + e.message);
+    btn.textContent = '🔑 重试登录';
+  }
+  btn.disabled = false;
+}
+
+function renderHx(){var s=document.getElementById('historySection'),l=document.getElementById('historyList');if(!hx.length){s.style.display='none';return;}s.style.display='block';l.innerHTML=hx.map(function(item,i){return '<div class="hx-item" onclick="loadHx('+i+')"><div class="hx-dot"></div><div class="hx-body"><div class="hx-title">'+item.title+'</div><div class="hx-time">'+item.time+'</div></div></div>';}).join('');}
+function loadHx(i){var item=hx[i];if(!item)return;renderOutput(item.content);window.scrollTo({top:0,behavior:'smooth'});}
+
+// ── 发布 ──
+async function publishToXHS() {
+  var title = document.getElementById('titleDisplay').textContent;
+  var body = document.getElementById('bodyDisplay').textContent;
+  if (!title && !body) { showToast('请先生成内容'); return; }
+
+  var text = allBodyText || body;
+  var lines = text.split('\n');
+  var title = lines[0].replace(/#/g, '').trim().substring(0, 20);
+
+  var tagSection = false, tags = [];
+  for (var i = 0; i < lines.length; i++) {
+    if (lines[i].includes('推荐标签')) tagSection = true;
+    else if (tagSection && lines[i].startsWith('#')) tags.push(lines[i].trim());
+    else if (tagSection && lines[i].startsWith('#') === false && lines[i].trim() === '') tagSection = false;
+  }
+
+  clearLog();
+  document.getElementById('pubSteps').style.display = 'flex';
+  addLog('═══════════════════════════════════════');
+  addLog('  开始发布流程...');
+  addLog('  标题：' + title);
+  addLog('  标签：' + tags.slice(0, 3).join(' '));
+  addLog('═══════════════════════════════════════');
+
+  try {
+    var mid = document.getElementById('coverArea').style.background.match(/linear-gradient.*?(?=\))/);
+    var coverStyle = mid ? mid[0] + ')' : '';
+    var res = await fetch('/api/publish', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: title, content: text, tags: tags.slice(0, 5), keywords: sk, coverStyle: coverStyle }),
+    });
+    var reader = res.body.getReader();
+    var decoder = new TextDecoder();
+
+    while (true) {
+      var { done, value } = await reader.read();
+      if (done) break;
+      var chunk = decoder.decode(value);
+      var lines = chunk.split('\n');
+      for (var li = 0; li < lines.length; li++) {
+        var line = lines[li];
+        if (!line.startsWith('data: ')) continue;
+        var data = line.slice(6);
+        try {
+          var json = JSON.parse(data);
+          if (json.log) addLog(json.log);
+          if (json.done !== undefined) {
+            if (json.success) {
+              showToast('✅ ' + json.message);
+              addLog('═══════════════════════════════════════');
+              addLog('✅ 发布完成！');
+              if (json.noteUrl) addLog('🔗 ' + json.noteUrl);
+              else addLog('ℹ️ 请去小红书查看发布结果');
+              addLog('═══════════════════════════════════════');
+            } else {
+              showToast('❌ ' + (json.message || '发布失败'));
+              addLog('❌ 发布失败: ' + (json.message || ''));
+            }
+          }
+          if (json.error) {
+            addLog('❌ 错误：' + json.error);
+            showToast('❌ ' + json.error);
+          }
+        } catch (e) {}
+      }
+    }
+  } catch (e) {
+    addLog('❌ 请求失败：' + e.message);
+    showToast('❌ 请求失败');
+  }
+}
+
+// Check login status on load
+fetch('/api/publish/status').then(function(r){return r.json();}).then(function(d){
+  var btn = document.getElementById('loginStatus');
+  if (d.loggedIn) {
+    document.getElementById('loginBtn').textContent = '✅ 已登录';
+    document.getElementById('loginBtn').classList.add('logged');
+    btn.textContent = '已登录';
+    btn.style.cssText = 'background:#2a5a2a;color:#7dd56c;cursor:default;font-weight:400';
+  } else {
+    btn.textContent = '未登录';
+  }
+});
+
+renderHx();
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+node_modules/
+.env
+xhs_state.json
+debug/
+cover.png
+.DS_Store
